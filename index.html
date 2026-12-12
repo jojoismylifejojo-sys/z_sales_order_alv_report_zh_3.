@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAP ABAP 銷售訂單 ALV 報表開發學習筆記</title>
+  <style>
+    :root {
+      --primary: #0a6ed1;       /* SAP Fiori 經典藍 */
+      --primary-dark: #0854a0;
+      --bg: #f5f6f7;
+      --card-bg: #ffffff;
+      --text: #1d2d3e;
+      --text-muted: #556b82;
+      --border: #d9e0e6;
+      --code-bg: #1e242b;
+      --code-text: #e6edf3;
+      --accent-green: #107e3e;
+      --accent-red: #bb0000;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0a6ed1 0%, #003b73 100%);
+      color: #fff;
+      padding: 3rem 1.5rem;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    header h1 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.5px;
+    }
+
+    header p {
+      font-size: 1.05rem;
+      opacity: 0.9;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .badge-group {
+      margin-top: 1rem;
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.18);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.75rem;
+      margin-bottom: 1.75rem;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      color: var(--primary-dark);
+      border-left: 4px solid var(--primary);
+      padding-left: 0.75rem;
+      margin-bottom: 1.15rem;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      margin: 1rem 0 0.5rem;
+      color: var(--text);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.75rem 0.9rem;
+      text-align: left;
+    }
+
+    th {
+      background-color: #eef3f8;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    tr:nth-child(even) td {
+      background-color: #fafbfc;
+    }
+
+    /* Tabs 樣式 */
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 2px solid var(--border);
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 0.7rem 1.2rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--primary);
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .version-desc {
+      background: #f0f6fc;
+      border-left: 4px solid var(--primary);
+      padding: 0.9rem 1.1rem;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 1rem;
+      font-size: 0.95rem;
+    }
+
+    /* 程式碼區塊樣式 */
+    .code-wrapper {
+      position: relative;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: #2d3748;
+      color: #fff;
+      border: 1px solid #4a5568;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .copy-btn:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 1.25rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: "Fira Code", Consolas, Monaco, monospace;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      max-height: 520px;
+    }
+
+    .callout {
+      padding: 1rem 1.2rem;
+      border-radius: 8px;
+      margin-top: 1rem;
+      font-size: 0.95rem;
+    }
+
+    .callout-error {
+      background: #fff5f5;
+      border: 1px solid #feb2b2;
+      border-left: 4px solid var(--accent-red);
+    }
+
+    .callout-tip {
+      background: #f0fff4;
+      border: 1px solid #9ae6b4;
+      border-left: 4px solid var(--accent-green);
+      margin-top: 0.75rem;
+    }
+
+    code.inline {
+      background: #e8eef3;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 0.9em;
+      color: #c7254e;
+    }
+
+    ul {
+      padding-left: 1.4rem;
+      margin-top: 0.5rem;
+    }
+
+    li {
+      margin-bottom: 0.4rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>SAP ABAP 銷售訂單 ALV 報表開發筆記</h1>
+    <p>從基礎資料表串接、全中文介面客製化到主檔描述關聯（VBAK / VBAP / KNA1 / MAKT）的三階段實作演進</p>
+    <div class="badge-group">
+      <span class="badge">SAP ABAP</span>
+      <span class="badge">CL_SALV_TABLE</span>
+      <span class="badge">SD 模組 (VA05)</span>
+      <span class="badge">SE38 / SE93</span>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. 三版本演進總覽 -->
+    <section class="card">
+      <h2>一、三支程式版本演進總覽</h2>
+      <p>本系列透過模仿 SAP 標準交易碼 <code class="inline">VA05</code>（銷售訂單清單），逐步完善報表功能與使用者體驗：</p>
+      <table>
+        <thead>
+          <tr>
+            <th>版本</th>
+            <th>程式名稱</th>
+            <th>關聯資料表</th>
+            <th>核心學習重點</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>V1 基礎版</strong></td>
+            <td><code class="inline">Z_SALES_ORDER_ALV_REPORT</code></td>
+            <td><code class="inline">VBAK</code>, <code class="inline">VBAP</code></td>
+            <td>使用 <code class="inline">INNER JOIN</code> 串接抬頭與項目表，並以 <code class="inline">CL_SALV_TABLE</code> 快速產出 ALV 報表。</td>
+          </tr>
+          <tr>
+            <td><strong>V2 中文版</strong></td>
+            <td><code class="inline">Z_SALES_ORDER_ALV_REPORT_ZH</code></td>
+            <td><code class="inline">VBAK</code>, <code class="inline">VBAP</code></td>
+            <td>透過 <code class="inline">SELECTION-SCREEN COMMENT</code> 與 <code class="inline">SET_LONG/MEDIUM/SHORT_TEXT</code> 強制全介面繁體中文化。</td>
+          </tr>
+          <tr>
+            <td><strong>V3 完整版</strong></td>
+            <td><code class="inline">Z_SALES_ORDER_ALV_REPORT_ZH_3</code></td>
+            <td><code class="inline">VBAK</code>, <code class="inline">VBAP</code>, <code class="inline">KNA1</code>, <code class="inline">MAKT</code></td>
+            <td>使用 <code class="inline">LEFT OUTER JOIN</code> 帶出客戶名稱與多語系物料說明，避免因缺漏描述導致資料遺失。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 2. 程式碼檢視區 -->
+    <section class="card">
+      <h2>二、完整 ABAP 程式碼對照</h2>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="openTab(event, 'v1')">V1：基礎版 (英文)</button>
+        <button class="tab-btn" onclick="openTab(event, 'v2')">V2：全中文介面版</button>
+        <button class="tab-btn" onclick="openTab(event, 'v3')">V3：含客戶與物料名稱 (_3)</button>
+      </div>
+
+      <!-- V1 -->
+      <div id="v1" class="tab-content active">
+        <div class="version-desc">
+          <strong>V1 重點：</strong>建立最精簡的銷售訂單查詢架構，欄位名稱依賴資料字典（DDIC）或針對特定欄位微調，適合快速驗證 SQL 查詢結果。
+        </div>
+        <div class="code-wrapper">
+          <button class="copy-btn" onclick="copyCode('code-v1')">複製程式碼</button>
+          <pre id="code-v1">REPORT z_sales_order_alv_report.
+
+TABLES: vbak, vbap.
+
+TYPES: BEGIN OF ty_sales_order,
+         bstnk  TYPE vbak-bstnk,  " Customer Reference
+         audat  TYPE vbak-audat,  " Document Date
+         auart  TYPE vbak-auart,  " Sales document type
+         vbeln  TYPE vbak-vbeln,  " Sales Document
+         posnr  TYPE vbap-posnr,  " Item
+         kunnr  TYPE vbak-kunnr,  " Sold-To Party
+         matnr  TYPE vbap-matnr,  " Material
+         kwmeng TYPE vbap-kwmeng, " Order Quantity (Item)
+         vrkme  TYPE vbap-vrkme,  " Sales Unit
+       END OF ty_sales_order.
+
+DATA: gt_data TYPE TABLE OF ty_sales_order,
+      go_alv  TYPE REF TO cl_salv_table.
+
+SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE TEXT-001.
+  SELECT-OPTIONS: s_vbeln FOR vbak-vbeln,
+                  s_audat FOR vbak-audat DEFAULT sy-datum,
+                  s_auart FOR vbak-auart DEFAULT 'OR',
+                  s_kunnr FOR vbak-kunnr,
+                  s_bstnk FOR vbak-bstnk.
+SELECTION-SCREEN END OF BLOCK b1.
+
+START-OF-SELECTION.
+  PERFORM get_data.
+  PERFORM display_alv.
+
+FORM get_data.
+  SELECT a~bstnk,
+         a~audat,
+         a~auart,
+         a~vbeln,
+         b~posnr,
+         a~kunnr,
+         b~matnr,
+         b~kwmeng,
+         b~vrkme
+    FROM vbak AS a
+    INNER JOIN vbap AS b
+      ON a~vbeln = b~vbeln
+    INTO TABLE @gt_data
+    WHERE a~vbeln IN @s_vbeln
+      AND a~audat IN @s_audat
+      AND a~auart IN @s_auart
+      AND a~kunnr IN @s_kunnr
+      AND a~bstnk IN @s_bstnk
+    ORDER BY a~vbeln ASCENDING, b~posnr ASCENDING.
+
+  IF gt_data IS INITIAL.
+    MESSAGE '查無符合條件的銷售訂單資料' TYPE 'S' DISPLAY LIKE 'E'.
+    LEAVE LIST-PROCESSING.
+  ENDIF.
+ENDFORM.
+
+FORM display_alv.
+  DATA: lo_functions TYPE REF TO cl_salv_functions_list,
+        lo_columns   TYPE REF TO cl_salv_columns_table,
+        lo_column    TYPE REF TO cl_salv_column,
+        lo_display   TYPE REF TO cl_salv_display_settings.
+
+  TRY.
+      cl_salv_table=>factory(
+        IMPORTING
+          r_salv_table = go_alv
+        CHANGING
+          t_table      = gt_data ).
+
+      lo_functions = go_alv->get_functions( ).
+      lo_functions->set_all( abap_true ).
+
+      lo_display = go_alv->get_display_settings( ).
+      lo_display->set_striped_pattern( abap_true ).
+
+      lo_columns = go_alv->get_columns( ).
+      lo_columns->set_optimize( abap_true ).
+
+      lo_column = lo_columns->get_column( 'BSTNK' ).
+      lo_column->set_long_text( 'Customer Reference' ).
+      lo_column->set_medium_text( 'Customer Ref.' ).
+
+      lo_column = lo_columns->get_column( 'KWMENG' ).
+      lo_column->set_long_text( 'Order Quantity (Item)' ).
+      lo_column->set_medium_text( 'Order Qty' ).
+
+      go_alv->display( ).
+
+    CATCH cx_salv_msg cx_salv_not_found INTO DATA(lx_error).
+      MESSAGE lx_error->get_text( ) TYPE 'E'.
+  ENDTRY.
+ENDFORM.</pre>
+        </div>
+      </div>
+
+      <!-- V2 -->
+      <div id="v2" class="tab-content">
+        <div class="version-desc">
+          <strong>V2 重點：</strong>在英文登入環境下（如 <code class="inline">EN</code>），直接於程式內定義中文條件標籤與 ALV 欄位標題，無須額外透過 <code class="inline">SE38</code> Text Elements 維護翻譯。
+        </div>
+        <div class="code-wrapper">
+          <button class="copy-btn" onclick="copyCode('code-v2')">複製程式碼</button>
+          <pre id="code-v2">REPORT z_sales_order_alv_report_zh.
+
+TABLES: vbak, vbap.
+
+TYPES: BEGIN OF ty_sales_order,
+         bstnk  TYPE vbak-bstnk,   " 客戶參考 (PO號碼)
+         audat  TYPE vbak-audat,   " 文件日期
+         auart  TYPE vbak-auart,   " 銷售文件類型
+         vbeln  TYPE vbak-vbeln,   " 銷售文件號碼
+         posnr  TYPE vbap-posnr,   " 項目
+         kunnr  TYPE vbak-kunnr,   " 買方
+         matnr  TYPE vbap-matnr,   " 物料
+         kwmeng TYPE vbap-kwmeng,  " 訂單數量
+         vrkme  TYPE vbap-vrkme,   " 銷售單位
+       END OF ty_sales_order.
+
+DATA: gt_data TYPE TABLE OF ty_sales_order,
+      go_alv  TYPE REF TO cl_salv_table.
+
+* 篩選條件畫面 - 全面中文化
+SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE gv_title.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl1 FOR FIELD s_vbeln.
+    SELECT-OPTIONS s_vbeln FOR vbak-vbeln.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl2 FOR FIELD s_audat.
+    SELECT-OPTIONS s_audat FOR vbak-audat DEFAULT sy-datum.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl3 FOR FIELD s_auart.
+    SELECT-OPTIONS s_auart FOR vbak-auart DEFAULT 'OR'.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl4 FOR FIELD s_kunnr.
+    SELECT-OPTIONS s_kunnr FOR vbak-kunnr.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl5 FOR FIELD s_bstnk.
+    SELECT-OPTIONS s_bstnk FOR vbak-bstnk.
+  SELECTION-SCREEN END OF LINE.
+SELECTION-SCREEN END OF BLOCK b1.
+
+INITIALIZATION.
+  gv_title = '銷售訂單查詢條件'.
+  gv_lbl1  = '銷售文件單號'.
+  gv_lbl2  = '文件日期'.
+  gv_lbl3  = '銷售文件類型'.
+  gv_lbl4  = '買方客戶編號'.
+  gv_lbl5  = '客戶參考 (PO)'.
+
+START-OF-SELECTION.
+  PERFORM get_data.
+  PERFORM display_alv.
+
+FORM get_data.
+  SELECT a~bstnk,
+         a~audat,
+         a~auart,
+         a~vbeln,
+         b~posnr,
+         a~kunnr,
+         b~matnr,
+         b~kwmeng,
+         b~vrkme
+    FROM vbak AS a
+    INNER JOIN vbap AS b
+      ON a~vbeln = b~vbeln
+    INTO TABLE @gt_data
+    WHERE a~vbeln IN @s_vbeln
+      AND a~audat IN @s_audat
+      AND a~auart IN @s_auart
+      AND a~kunnr IN @s_kunnr
+      AND a~bstnk IN @s_bstnk
+    ORDER BY a~vbeln ASCENDING, b~posnr ASCENDING.
+
+  IF gt_data IS INITIAL.
+    MESSAGE '查無符合條件的銷售訂單資料' TYPE 'S' DISPLAY LIKE 'E'.
+    LEAVE LIST-PROCESSING.
+  ENDIF.
+ENDFORM.
+
+FORM display_alv.
+  DATA: lo_functions TYPE REF TO cl_salv_functions_list,
+        lo_columns   TYPE REF TO cl_salv_columns_table,
+        lo_display   TYPE REF TO cl_salv_display_settings.
+
+  TRY.
+      cl_salv_table=>factory(
+        IMPORTING
+          r_salv_table = go_alv
+        CHANGING
+          t_table      = gt_data ).
+
+      lo_functions = go_alv->get_functions( ).
+      lo_functions->set_all( abap_true ).
+
+      lo_display = go_alv->get_display_settings( ).
+      lo_display->set_striped_pattern( abap_true ).
+      lo_display->set_list_header( '銷售訂單明細查詢報表' ).
+
+      lo_columns = go_alv->get_columns( ).
+      lo_columns->set_optimize( abap_true ).
+
+      PERFORM set_col_text USING lo_columns 'BSTNK'  '客戶參考'     '客戶參考'   '客戶參考'.
+      PERFORM set_col_text USING lo_columns 'AUDAT'  '文件日期'     '文件日期'   '文件日期'.
+      PERFORM set_col_text USING lo_columns 'AUART'  '銷售文件類型' '文件類型'   '類型'.
+      PERFORM set_col_text USING lo_columns 'VBELN'  '銷售文件'     '銷售文件'   '銷售文件'.
+      PERFORM set_col_text USING lo_columns 'POSNR'  '項目'         '項目'       '項目'.
+      PERFORM set_col_text USING lo_columns 'KUNNR'  '買方'         '買方'       '買方'.
+      PERFORM set_col_text USING lo_columns 'MATNR'  '物料'         '物料'       '物料'.
+      PERFORM set_col_text USING lo_columns 'KWMENG' '訂單數量'     '訂單數量'   '數量'.
+      PERFORM set_col_text USING lo_columns 'VRKME'  '銷售單位'     '銷售單位'   '單位'.
+
+      go_alv->display( ).
+
+    CATCH cx_salv_msg cx_salv_not_found INTO DATA(lx_error).
+      MESSAGE lx_error->get_text( ) TYPE 'E'.
+  ENDTRY.
+ENDFORM.
+
+FORM set_col_text USING po_columns TYPE REF TO cl_salv_columns_table
+                        pv_fname   TYPE lvc_fname
+                        pv_long    TYPE scrtext_l
+                        pv_medium  TYPE scrtext_m
+                        pv_short   TYPE scrtext_s.
+  DATA: lo_column TYPE REF TO cl_salv_column.
+  TRY.
+      lo_column = po_columns->get_column( pv_fname ).
+      lo_column->set_long_text( pv_long ).
+      lo_column->set_medium_text( pv_medium ).
+      lo_column->set_short_text( pv_short ).
+    CATCH cx_salv_not_found.
+  ENDTRY.
+ENDFORM.</pre>
+        </div>
+      </div>
+
+      <!-- V3 -->
+      <div id="v3" class="tab-content">
+        <div class="version-desc">
+          <strong>V3 重點：</strong>使用 <code class="inline">LEFT OUTER JOIN</code> 串接 <code class="inline">KNA1</code>（客戶主檔）與 <code class="inline">MAKT</code>（物料描述），並透過 <code class="inline">d~spras = @sy-langu</code> 依據當前登入語系抓取物料名稱。
+        </div>
+        <div class="code-wrapper">
+          <button class="copy-btn" onclick="copyCode('code-v3')">複製程式碼</button>
+          <pre id="code-v3">REPORT z_sales_order_alv_report_zh_3.
+
+TABLES: vbak, vbap.
+
+TYPES: BEGIN OF ty_sales_order,
+         bstnk  TYPE vbak-bstnk,   " 客戶參考 (PO號碼)
+         audat  TYPE vbak-audat,   " 文件日期
+         auart  TYPE vbak-auart,   " 銷售文件類型
+         vbeln  TYPE vbak-vbeln,   " 銷售文件號碼
+         posnr  TYPE vbap-posnr,   " 項目
+         kunnr  TYPE vbak-kunnr,   " 買方
+         name1  TYPE kna1-name1,   " 客戶名稱 (新增)
+         matnr  TYPE vbap-matnr,   " 物料
+         maktx  TYPE makt-maktx,   " 物料名稱 (新增)
+         kwmeng TYPE vbap-kwmeng,  " 訂單數量
+         vrkme  TYPE vbap-vrkme,   " 銷售單位
+       END OF ty_sales_order.
+
+DATA: gt_data TYPE TABLE OF ty_sales_order,
+      go_alv  TYPE REF TO cl_salv_table.
+
+SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE gv_title.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl1 FOR FIELD s_vbeln.
+    SELECT-OPTIONS s_vbeln FOR vbak-vbeln.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl2 FOR FIELD s_audat.
+    SELECT-OPTIONS s_audat FOR vbak-audat DEFAULT sy-datum.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl3 FOR FIELD s_auart.
+    SELECT-OPTIONS s_auart FOR vbak-auart DEFAULT 'OR'.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl4 FOR FIELD s_kunnr.
+    SELECT-OPTIONS s_kunnr FOR vbak-kunnr.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl5 FOR FIELD s_bstnk.
+    SELECT-OPTIONS s_bstnk FOR vbak-bstnk.
+  SELECTION-SCREEN END OF LINE.
+SELECTION-SCREEN END OF BLOCK b1.
+
+INITIALIZATION.
+  gv_title = '銷售訂單查詢條件'.
+  gv_lbl1  = '銷售文件單號'.
+  gv_lbl2  = '文件日期'.
+  gv_lbl3  = '銷售文件類型'.
+  gv_lbl4  = '買方客戶編號'.
+  gv_lbl5  = '客戶參考 (PO)'.
+
+START-OF-SELECTION.
+  PERFORM get_data.
+  PERFORM display_alv.
+
+FORM get_data.
+  SELECT a~bstnk,
+         a~audat,
+         a~auart,
+         a~vbeln,
+         b~posnr,
+         a~kunnr,
+         c~name1,
+         b~matnr,
+         d~maktx,
+         b~kwmeng,
+         b~vrkme
+    FROM vbak AS a
+    INNER JOIN vbap AS b
+      ON a~vbeln = b~vbeln
+    LEFT OUTER JOIN kna1 AS c
+      ON a~kunnr = c~kunnr
+    LEFT OUTER JOIN makt AS d
+      ON b~matnr = d~matnr
+     AND d~spras = @sy-langu
+    INTO TABLE @gt_data
+    WHERE a~vbeln IN @s_vbeln
+      AND a~audat IN @s_audat
+      AND a~auart IN @s_auart
+      AND a~kunnr IN @s_kunnr
+      AND a~bstnk IN @s_bstnk
+    ORDER BY a~vbeln ASCENDING, b~posnr ASCENDING.
+
+  IF gt_data IS INITIAL.
+    MESSAGE '查無符合條件的銷售訂單資料' TYPE 'S' DISPLAY LIKE 'E'.
+    LEAVE LIST-PROCESSING.
+  ENDIF.
+ENDFORM.
+
+FORM display_alv.
+  DATA: lo_functions TYPE REF TO cl_salv_functions_list,
+        lo_columns   TYPE REF TO cl_salv_columns_table,
+        lo_display   TYPE REF TO cl_salv_display_settings.
+
+  TRY.
+      cl_salv_table=>factory(
+        IMPORTING
+          r_salv_table = go_alv
+        CHANGING
+          t_table      = gt_data ).
+
+      lo_functions = go_alv->get_functions( ).
+      lo_functions->set_all( abap_true ).
+
+      lo_display = go_alv->get_display_settings( ).
+      lo_display->set_striped_pattern( abap_true ).
+      lo_display->set_list_header( '銷售訂單明細查詢報表' ).
+
+      lo_columns = go_alv->get_columns( ).
+      lo_columns->set_optimize( abap_true ).
+
+      PERFORM set_col_text USING lo_columns 'BSTNK'  '客戶參考'     '客戶參考'   '客戶參考'.
+      PERFORM set_col_text USING lo_columns 'AUDAT'  '文件日期'     '文件日期'   '文件日期'.
+      PERFORM set_col_text USING lo_columns 'AUART'  '銷售文件類型' '文件類型'   '類型'.
+      PERFORM set_col_text USING lo_columns 'VBELN'  '銷售文件'     '銷售文件'   '銷售文件'.
+      PERFORM set_col_text USING lo_columns 'POSNR'  '項目'         '項目'       '項目'.
+      PERFORM set_col_text USING lo_columns 'KUNNR'  '買方'         '買方'       '買方'.
+      PERFORM set_col_text USING lo_columns 'NAME1'  '客戶名稱'     '客戶名稱'   '客戶名稱'.
+      PERFORM set_col_text USING lo_columns 'MATNR'  '物料'         '物料'       '物料'.
+      PERFORM set_col_text USING lo_columns 'MAKTX'  '物料名稱'     '物料名稱'   '物料名稱'.
+      PERFORM set_col_text USING lo_columns 'KWMENG' '訂單數量'     '訂單數量'   '數量'.
+      PERFORM set_col_text USING lo_columns 'VRKME'  '銷售單位'     '銷售單位'   '單位'.
+
+      go_alv->display( ).
+
+    CATCH cx_salv_msg cx_salv_not_found INTO DATA(lx_error).
+      MESSAGE lx_error->get_text( ) TYPE 'E'.
+  ENDTRY.
+ENDFORM.
+
+FORM set_col_text USING po_columns TYPE REF TO cl_salv_columns_table
+                        pv_fname   TYPE lvc_fname
+                        pv_long    TYPE scrtext_l
+                        pv_medium  TYPE scrtext_m
+                        pv_short   TYPE scrtext_s.
+  DATA: lo_column TYPE REF TO cl_salv_column.
+  TRY.
+      lo_column = po_columns->get_column( pv_fname ).
+      lo_column->set_long_text( pv_long ).
+      lo_column->set_medium_text( pv_medium ).
+      lo_column->set_short_text( pv_short ).
+    CATCH cx_salv_not_found.
+  ENDTRY.
+ENDFORM.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 核心技術與踩坑紀錄 -->
+    <section class="card">
+      <h2>三、關鍵 ABAP 語法與系統設定筆記</h2>
+      <ul>
+        <li><strong>為什麼要用 <code class="inline">LEFT OUTER JOIN</code> 串接 <code class="inline">MAKT</code>？</strong><br>
+        物料主檔的描述表 <code class="inline">MAKT</code> 是依語系（<code class="inline">SPRAS</code>）儲存的。如果使用 <code class="inline">INNER JOIN</code>，當某顆物料只建了英文描述、沒有建中文描述時，整筆訂單項目都會被過濾掉。改用 <code class="inline">LEFT OUTER JOIN</code> 可確保訂單資料完整顯示。</li>
+        <li><strong>ALV 欄位中文化三要素：</strong><br>
+        呼叫 <code class="inline">CL_SALV_COLUMN</code> 時，建議同時設定 <code class="inline">set_long_text</code>、<code class="inline">set_medium_text</code> 與 <code class="inline">set_short_text</code>，避免欄位寬度縮放時自動跳回系統預設英文縮寫。</li>
+      </ul>
+
+      <div class="callout callout-error">
+        <strong>踩坑紀錄（SE93 建立 T-Code 報錯）：</strong><br>
+        在 <code class="inline">SE93</code> 建立交易碼時若輸入 <code class="inline">SO511</code>，系統會跳出錯誤：<code class="inline">Test objects cannot be created in foreign namespaces</code>。<br>
+        <strong>原因：</strong>開頭為 <code class="inline">S</code> 的命名空間保留給 SAP 標準系統，無法用來建立本地測試物件（<code class="inline">$TMP</code>）。
+      </div>
+
+      <div class="callout callout-tip">
+        <strong>解決方案：</strong><br>
+        所有自建物件（程式、資料表、T-Code）皆須以 <strong><code class="inline">Z</code></strong> 或 <strong><code class="inline">Y</code></strong> 開頭。將 T-Code 改命名為 <strong><code class="inline">ZSO511</code></strong> 後，即可正常存入 <code class="inline">Local Object ($TMP)</code>。
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    SAP ABAP 開發學習筆記 &bull; Hosted on GitHub Pages
+  </footer>
+
+  <script>
+    function openTab(evt, tabId) {
+      const contents = document.querySelectorAll('.tab-content');
+      contents.forEach(c => c.classList.remove('active'));
+
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons.forEach(b => b.classList.remove('active'));
+
+      document.getElementById(tabId).classList.add('active');
+      evt.currentTarget.classList.add('active');
+    }
+
+    function copyCode(elementId) {
+      const codeText = document.getElementById(elementId).innerText;
+      navigator.clipboard.writeText(codeText).then(() => {
+        const btn = event.target;
+        const originalText = btn.innerText;
+        btn.innerText = '已複製！';
+        btn.style.background = '#107e3e';
+        setTimeout(() => {
+          btn.innerText = originalText;
+          btn.style.background = '';
+        }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>
