@@ -1,0 +1,176 @@
+REPORT z_sales_order_alv_report_zh_3.
+
+* 宣告參考的資料表（供 SELECT-OPTIONS 使用）
+TABLES: vbak, vbap.
+
+* 定義輸出結構（新增客戶名稱與物料名稱欄位）
+TYPES: BEGIN OF ty_sales_order,
+         bstnk  TYPE vbak-bstnk,   " 客戶參考 (PO號碼)
+         audat  TYPE vbak-audat,   " 文件日期
+         auart  TYPE vbak-auart,   " 銷售文件類型
+         vbeln  TYPE vbak-vbeln,   " 銷售文件號碼
+         posnr  TYPE vbap-posnr,   " 項目
+         kunnr  TYPE vbak-kunnr,   " 買方
+         name1  TYPE kna1-name1,   " 客戶名稱 (新增)
+         matnr  TYPE vbap-matnr,   " 物料
+         maktx  TYPE makt-maktx,   " 物料名稱 (新增)
+         kwmeng TYPE vbap-kwmeng,  " 訂單數量
+         vrkme  TYPE vbap-vrkme,   " 銷售單位
+       END OF ty_sales_order.
+
+DATA: gt_data TYPE TABLE OF ty_sales_order,
+      go_alv  TYPE REF TO cl_salv_table.
+
+* ---------------------------------------------------------------------*
+* 篩選條件畫面 (Selection Screen) - 全面中文化
+* ---------------------------------------------------------------------*
+SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE gv_title.
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl1 FOR FIELD s_vbeln.
+    SELECT-OPTIONS s_vbeln FOR vbak-vbeln.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl2 FOR FIELD s_audat.
+    SELECT-OPTIONS s_audat FOR vbak-audat DEFAULT sy-datum.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl3 FOR FIELD s_auart.
+    SELECT-OPTIONS s_auart FOR vbak-auart DEFAULT 'OR'.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl4 FOR FIELD s_kunnr.
+    SELECT-OPTIONS s_kunnr FOR vbak-kunnr.
+  SELECTION-SCREEN END OF LINE.
+
+  SELECTION-SCREEN BEGIN OF LINE.
+    SELECTION-SCREEN COMMENT 1(18) gv_lbl5 FOR FIELD s_bstnk.
+    SELECT-OPTIONS s_bstnk FOR vbak-bstnk.
+  SELECTION-SCREEN END OF LINE.
+SELECTION-SCREEN END OF BLOCK b1.
+
+* ---------------------------------------------------------------------*
+* 畫面初始化：設定中文區塊標題與條件欄位名稱
+* ---------------------------------------------------------------------*
+INITIALIZATION.
+  gv_title = '銷售訂單查詢條件'.
+  gv_lbl1  = '銷售文件單號'.
+  gv_lbl2  = '文件日期'.
+  gv_lbl3  = '銷售文件類型'.
+  gv_lbl4  = '買方客戶編號'.
+  gv_lbl5  = '客戶參考 (PO)'.
+
+* ---------------------------------------------------------------------*
+* 主程式邏輯
+* ---------------------------------------------------------------------*
+START-OF-SELECTION.
+  PERFORM get_data.
+  PERFORM display_alv.
+
+*&---------------------------------------------------------------------*
+*& Form GET_DATA
+*&---------------------------------------------------------------------*
+FORM get_data.
+  SELECT a~bstnk,
+         a~audat,
+         a~auart,
+         a~vbeln,
+         b~posnr,
+         a~kunnr,
+         c~name1,
+         b~matnr,
+         d~maktx,
+         b~kwmeng,
+         b~vrkme
+    FROM vbak AS a
+    INNER JOIN vbap AS b
+      ON a~vbeln = b~vbeln
+    LEFT OUTER JOIN kna1 AS c
+      ON a~kunnr = c~kunnr
+    LEFT OUTER JOIN makt AS d
+      ON b~matnr = d~matnr
+     AND d~spras = @sy-langu
+    INTO TABLE @gt_data
+    WHERE a~vbeln IN @s_vbeln
+      AND a~audat IN @s_audat
+      AND a~auart IN @s_auart
+      AND a~kunnr IN @s_kunnr
+      AND a~bstnk IN @s_bstnk
+    ORDER BY a~vbeln ASCENDING, b~posnr ASCENDING.
+
+  IF gt_data IS INITIAL.
+    MESSAGE '查無符合條件的銷售訂單資料' TYPE 'S' DISPLAY LIKE 'E'.
+    LEAVE LIST-PROCESSING.
+  ENDIF.
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*& Form DISPLAY_ALV
+*&---------------------------------------------------------------------*
+FORM display_alv.
+  DATA: lo_functions TYPE REF TO cl_salv_functions_list,
+        lo_columns   TYPE REF TO cl_salv_columns_table,
+        lo_display   TYPE REF TO cl_salv_display_settings.
+
+  TRY.
+      " 建立 SALV 實例
+      cl_salv_table=>factory(
+        IMPORTING
+          r_salv_table = go_alv
+        CHANGING
+          t_table      = gt_data ).
+
+      " 啟用所有標準 ALV 工具列按鈕
+      lo_functions = go_alv->get_functions( ).
+      lo_functions->set_all( abap_true ).
+
+      " 設定斑馬紋與報表標題
+      lo_display = go_alv->get_display_settings( ).
+      lo_display->set_striped_pattern( abap_true ).
+      lo_display->set_list_header( '銷售訂單明細查詢報表' ).
+
+      " 自動最佳化欄寬
+      lo_columns = go_alv->get_columns( ).
+      lo_columns->set_optimize( abap_true ).
+
+      " 設定所有 ALV 欄位為中文抬頭（含新增的客戶名稱與物料名稱）
+      PERFORM set_col_text USING lo_columns 'BSTNK'  '客戶參考'     '客戶參考'   '客戶參考'.
+      PERFORM set_col_text USING lo_columns 'AUDAT'  '文件日期'     '文件日期'   '文件日期'.
+      PERFORM set_col_text USING lo_columns 'AUART'  '銷售文件類型' '文件類型'   '類型'.
+      PERFORM set_col_text USING lo_columns 'VBELN'  '銷售文件'     '銷售文件'   '銷售文件'.
+      PERFORM set_col_text USING lo_columns 'POSNR'  '項目'         '項目'       '項目'.
+      PERFORM set_col_text USING lo_columns 'KUNNR'  '買方'         '買方'       '買方'.
+      PERFORM set_col_text USING lo_columns 'NAME1'  '客戶名稱'     '客戶名稱'   '客戶名稱'.
+      PERFORM set_col_text USING lo_columns 'MATNR'  '物料'         '物料'       '物料'.
+      PERFORM set_col_text USING lo_columns 'MAKTX'  '物料名稱'     '物料名稱'   '物料名稱'.
+      PERFORM set_col_text USING lo_columns 'KWMENG' '訂單數量'     '訂單數量'   '數量'.
+      PERFORM set_col_text USING lo_columns 'VRKME'  '銷售單位'     '銷售單位'   '單位'.
+
+      " 顯示報表
+      go_alv->display( ).
+
+    CATCH cx_salv_msg cx_salv_not_found INTO DATA(lx_error).
+      MESSAGE lx_error->get_text( ) TYPE 'E'.
+  ENDTRY.
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*& Form SET_COL_TEXT (共用副程式：設定欄位長/中/短中文標題)
+*&---------------------------------------------------------------------*
+FORM set_col_text USING po_columns TYPE REF TO cl_salv_columns_table
+                        pv_fname   TYPE lvc_fname
+                        pv_long    TYPE scrtext_l
+                        pv_medium  TYPE scrtext_m
+                        pv_short   TYPE scrtext_s.
+  DATA: lo_column TYPE REF TO cl_salv_column.
+
+  TRY.
+      lo_column = po_columns->get_column( pv_fname ).
+      lo_column->set_long_text( pv_long ).
+      lo_column->set_medium_text( pv_medium ).
+      lo_column->set_short_text( pv_short ).
+    CATCH cx_salv_not_found.
+  ENDTRY.
+ENDFORM.
